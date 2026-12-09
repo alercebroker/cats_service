@@ -48,6 +48,24 @@ map_ra_dec = {
     "XMM": ("RA", "DEC"),
     "SDSSoffset": ("ra", "dec"),
 }
+# units mislabelled in the catalogs' *_htmColCell.mat files: every catalog
+# stores RA and Dec in radians, whatever its file says
+unit_fixes = {
+    "XMM": {"RA": "rad", "DEC": "rad"},
+    "IRACgc": {"RA": "rad", "Dec": "rad"},
+    "WISE": {"ErrDec": "arcsec"},
+}
+
+
+def catalog_cone_search(catalog, ra, dec, radius):
+    """
+    Runs the catsHTM cone search and corrects the units listed in unit_fixes.
+    """
+    match, catalog_columns, column_units = cone_search(catalog, ra, dec, radius, path)
+    fixes = unit_fixes.get(catalog, {})
+    for idx, column in enumerate(catalog_columns):
+        column_units[idx] = fixes.get(column, column_units[idx])
+    return match, catalog_columns, column_units
 
 
 def load_catalog_indexes():
@@ -130,7 +148,7 @@ def conesearch(catalog, ra, dec, radius):
         A dictionary containing the cone search result for a single catalog.
     """
     # call catsHTM cone search
-    match, catalog_columns, column_units = cone_search(catalog, ra, dec, radius, path)
+    match, catalog_columns, column_units = catalog_cone_search(catalog, ra, dec, radius)
     # no results, empty dictionary
     if match.size == 0:
         return {}
@@ -271,7 +289,7 @@ def crossmatch(catalog, ra, dec, radius):
         A dictionary with the crossmatch result.
     """
     # call catsHTM cone search
-    match, catalog_columns, column_units = cone_search(catalog, ra, dec, radius, path)
+    match, catalog_columns, column_units = catalog_cone_search(catalog, ra, dec, radius)
     if match.size != 0:
         return format_crossmatch_results(
             match, catalog, ra, dec, catalog_columns, column_units
@@ -426,11 +444,7 @@ def get_min_distance(matches, catalog, ra, dec):
         A list containing the closest element (distance, ra, dec).
     """
     ra_cat, dec_cat = map_ra_dec.get(catalog, ("RA", "Dec"))
-    # XMM special case
-    if catalog == "XMM":
-        unit = units.degree
-    else:
-        unit = units.radian
+    unit = units.radian
     distances = []
     # get distance between points in arcseconds
     for match in matches:
