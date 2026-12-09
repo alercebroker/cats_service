@@ -1,4 +1,4 @@
-astropy==3.1.2
+astropy==5.3.3
 catsHTM==0.1.28
 Click==7.0
 Flask==1.1.1
