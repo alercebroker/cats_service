@@ -1,10 +1,14 @@
-FROM python:3.10.6
+# Pinned to what the 1.2.0 image was built with, so a rebuild changes only the code.
+FROM python:3.7.16-bullseye
 
 RUN pip install --upgrade pip
 WORKDIR /app
 COPY requirements.txt /app/requirements.txt
 RUN pip install -r requirements.txt
 COPY . /app
-RUN cd catsHTM && pip install -e .
+RUN pip install gunicorn==20.1.0 && cd catsHTM && pip install -e .
+
 EXPOSE 5001
-CMD ["uvicorn", "--host", "0.0.0.0", "--port", "5001", "src:app"]
+ENV DATA_PATH="/usr/local/catalogsHTM/"
+WORKDIR /app/scripts
+CMD ["/bin/sh", "entrypoint.sh"]
