@@ -1,0 +1,19 @@
+name: Unit Tests
+
+on: pull_request
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    # the image the Dockerfile builds on
+    container: python:3.7.16-bullseye
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt gunicorn==20.1.0 "pytest<8"
+          pip install -e catsHTM
+      - name: Test with pytest
+        run: python -m pytest tests/
